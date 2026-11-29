@@ -18,6 +18,10 @@ class ErrorCode(StrEnum):
     INTERNAL = "internal_error"
 
 
+class EngagementNotFoundError(LookupError):
+    """The requested engagement does not exist."""
+
+
 class ResourceNotFoundError(LookupError):
     """An explicitly requested resource does not exist in the selected engagement."""
 

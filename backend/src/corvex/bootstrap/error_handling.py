@@ -6,7 +6,12 @@ from corvex.bootstrap.settings import ConfigurationError
 from corvex.infrastructure.sqlite.database import MigrationError
 from corvex.modules.engagements.api import EngagementArchivedError, EngagementConflictError
 from corvex.modules.memory.api import MemoryConflictError
-from corvex.shared.errors import ErrorCode, ErrorResponse, ResourceNotFoundError
+from corvex.shared.errors import (
+    EngagementNotFoundError,
+    ErrorCode,
+    ErrorResponse,
+    ResourceNotFoundError,
+)
 
 
 def describe_error(error: Exception, *, correlation_id: str) -> ErrorResponse:
@@ -26,12 +31,17 @@ def describe_error(error: Exception, *, correlation_id: str) -> ErrorResponse:
     elif isinstance(error, EngagementArchivedError):
         code = ErrorCode.ENGAGEMENT_ARCHIVED
         message = "Archived engagements cannot be selected or updated."
+    elif isinstance(error, EngagementNotFoundError):
+        code = ErrorCode.NOT_FOUND
+        message = "The requested engagement was not found."
     elif isinstance(error, ResourceNotFoundError):
         code = ErrorCode.NOT_FOUND
-        message = "The requested resource was not found."
+        message = "The requested resource was not found in the selected engagement."
     elif isinstance(error, sqlite3.Error):
         code = ErrorCode.DATABASE
-        message = "Database operation failed. Review storage permissions and run db migrate if needed."
+        message = (
+            "Database operation failed. Review storage permissions and run db migrate if needed."
+        )
     elif isinstance(error, OSError):
         code = ErrorCode.IO
         message = "A local resource could not be accessed. Review paths and permissions."

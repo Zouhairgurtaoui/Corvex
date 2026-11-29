@@ -24,7 +24,7 @@ class Engagement:
     def __post_init__(self) -> None:
         if not self.engagement_id.strip() or not self.name.strip() or not self.target.strip():
             raise ValueError("Engagement identity, name, and target must not be empty")
-        timestamps = (self.created_at, self.updated_at)
+        timestamps: tuple[datetime, ...] = (self.created_at, self.updated_at)
         if self.archived_at is not None:
             timestamps += (self.archived_at,)
         if any(value.utcoffset() is None for value in timestamps):

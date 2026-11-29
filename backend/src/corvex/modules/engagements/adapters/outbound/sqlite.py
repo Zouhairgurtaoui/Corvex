@@ -100,7 +100,8 @@ class SQLiteEngagementRepository:
             raise EngagementConflictError("Engagement changed before it could be saved")
         if engagement.archived_at is not None:
             self._connection.execute(
-                "DELETE FROM workspace_selection WHERE engagement_id = ?", (engagement.engagement_id,)
+                "DELETE FROM workspace_selection WHERE engagement_id = ?",
+                (engagement.engagement_id,),
             )
 
     def select(self, engagement_id: EngagementId) -> None:

@@ -10,7 +10,7 @@ from corvex.modules.engagements.application.ports.store import (
     EngagementUnitOfWorkFactory,
 )
 from corvex.modules.engagements.domain.models import Engagement
-from corvex.shared.errors import ResourceNotFoundError
+from corvex.shared.errors import EngagementNotFoundError
 from corvex.shared.identifiers import EngagementId
 
 
@@ -52,7 +52,7 @@ class EngagementService:
         with self.unit_of_work_factory(read_only=True) as transaction:
             engagement = transaction.repository.get(engagement_id)
             if engagement is None:
-                raise ResourceNotFoundError
+                raise EngagementNotFoundError("Engagement not found")
             return engagement
 
     def list(
@@ -69,7 +69,7 @@ class EngagementService:
         with self.unit_of_work_factory() as transaction:
             engagement = transaction.repository.get(engagement_id)
             if engagement is None:
-                raise ResourceNotFoundError
+                raise EngagementNotFoundError("Engagement not found")
             engagement.require_active()
             transaction.repository.select(engagement_id)
             transaction.commit()
@@ -90,7 +90,7 @@ class EngagementService:
         with self.unit_of_work_factory() as transaction:
             engagement = transaction.repository.get(engagement_id)
             if engagement is None:
-                raise ResourceNotFoundError
+                raise EngagementNotFoundError("Engagement not found")
             _require_revision(engagement, expected_revision)
             updated = engagement.update(at=self.clock(), name=name, description=description)
             transaction.repository.save(updated, expected_revision=expected_revision)
@@ -101,7 +101,7 @@ class EngagementService:
         with self.unit_of_work_factory() as transaction:
             engagement = transaction.repository.get(engagement_id)
             if engagement is None:
-                raise ResourceNotFoundError
+                raise EngagementNotFoundError("Engagement not found")
             _require_revision(engagement, expected_revision)
             archived = engagement.archive(at=self.clock())
             if archived is not engagement:

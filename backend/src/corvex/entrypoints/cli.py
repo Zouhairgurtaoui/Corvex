@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import sys
 from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from datetime import datetime
@@ -137,9 +136,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     config = commands.add_parser("config", help="Inspect resolved application configuration")
     config_commands = config.add_subparsers(dest="config_command", required=True)
-    config_commands.add_parser("show", help="Display settings without creating storage").set_defaults(
-        handler=_show_config
-    )
+    config_commands.add_parser(
+        "show", help="Display settings without creating storage"
+    ).set_defaults(handler=_show_config)
 
     database = commands.add_parser("db", help="Manage local database initialization and migrations")
     database_commands = database.add_subparsers(dest="database_command", required=True)
@@ -161,7 +160,9 @@ def build_parser() -> argparse.ArgumentParser:
     listing.add_argument("--offset", type=int, default=0)
     listing.set_defaults(handler=_manage_engagements)
 
-    show = engagement_commands.add_parser("show", help="Show an engagement, including archived ones")
+    show = engagement_commands.add_parser(
+        "show", help="Show an engagement, including archived ones"
+    )
     show.add_argument("id", type=_nonempty)
     show.set_defaults(handler=_manage_engagements)
 
@@ -184,7 +185,9 @@ def build_parser() -> argparse.ArgumentParser:
     archive.add_argument("--revision", required=True, type=_positive_integer)
     archive.set_defaults(handler=_manage_engagements)
 
-    memory = commands.add_parser("memory", help="Read local engagement memory; no writes or tool runs")
+    memory = commands.add_parser(
+        "memory", help="Read local engagement memory; no writes or tool runs"
+    )
     memory_commands = memory.add_subparsers(dest="memory_command", required=True)
     get = memory_commands.add_parser("get", help="Get the latest revision of a memory record")
     get.add_argument("--engagement", required=True, type=_nonempty)
@@ -219,9 +222,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             logger.debug("command.started", extra={"command": command})
             handler: Callable[[argparse.Namespace, AppSettings], int] = arguments.handler
             exit_code = handler(arguments, settings)
-            logger.debug(
-                "command.completed", extra={"command": command, "exit_code": exit_code}
-            )
+            logger.debug("command.completed", extra={"command": command, "exit_code": exit_code})
             return exit_code
         except KeyboardInterrupt:
             response = ErrorResponse(
