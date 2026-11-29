@@ -12,9 +12,9 @@ from corvex.bootstrap.error_handling import describe_error
 from corvex.bootstrap.observability import configure_logging
 from corvex.bootstrap.persistence import initialize_persistence, open_persistence
 from corvex.bootstrap.settings import AppSettings, load_settings
-from corvex.modules.engagements.domain.policy import ExecutionMode
-from corvex.modules.engagements.domain.scope import (
+from corvex.modules.engagements.api import (
     DiscoveryMethod,
+    ExecutionMode,
     ScopePolicy,
     ScopeRule,
     ScopeTargetType,
@@ -69,26 +69,30 @@ def _migrate_database(_arguments: argparse.Namespace, settings: AppSettings) -> 
 
 def _parse_scope_rule(spec: str) -> ScopeRule:
     # Format: type:value;port=443,80;method=http_request,crawl
-    raw = spec.strip()
-    head, *opts = raw.split(";") if ";" in raw else [raw]
+    head, *options = spec.strip().split(";")
     if ":" not in head:
-        raise argparse.ArgumentTypeError("scope rule must be type:value")
+        raise ValueError("Scope rule must be type:value")
     kind, value = head.split(":", 1)
     rule_type = ScopeTargetType(kind.strip().lower())
-    ports: list[int] = []
-    methods: list[DiscoveryMethod] = []
-    for opt in opts:
-        if "=" not in opt:
-            raise argparse.ArgumentTypeError("scope option must be key=value")
-        key, opt_value = opt.split("=", 1)
+    ports: tuple[int, ...] = ()
+    methods: tuple[DiscoveryMethod, ...] = ()
+    seen: set[str] = set()
+    for option in options:
+        if "=" not in option:
+            raise ValueError("Scope option must be key=value")
+        key, raw_value = option.split("=", 1)
         key = key.strip().lower()
+        if key not in {"port", "method"} or key in seen:
+            raise ValueError("Scope option is unknown or repeated")
+        seen.add(key)
+        values = tuple(item.strip() for item in raw_value.split(","))
+        if any(not item for item in values):
+            raise ValueError("Scope option values must not be empty")
         if key == "port":
-            ports = [_positive_integer(p) for p in opt_value.split(",") if p.strip()]
-        elif key == "method":
-            methods = [DiscoveryMethod(m.strip()) for m in opt_value.split(",") if m.strip()]
+            ports = tuple(int(item) for item in values)
         else:
-            raise argparse.ArgumentTypeError(f"unknown scope option: {key}")
-    return ScopeRule(rule_type=rule_type, value=value, ports=tuple(ports), methods=tuple(methods))
+            methods = tuple(DiscoveryMethod(item) for item in values)
+    return ScopeRule(rule_type=rule_type, value=value, ports=ports, methods=methods)
 
 
 def _manage_engagements(arguments: argparse.Namespace, settings: AppSettings) -> int:

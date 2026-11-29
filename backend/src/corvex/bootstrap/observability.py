@@ -23,6 +23,8 @@ _COMMANDS = frozenset(
         "engagement current",
         "engagement update",
         "engagement archive",
+        "engagement policy-show",
+        "engagement policy-set",
     }
 )
 _HANDLER_NAME = "corvex-json-stderr"

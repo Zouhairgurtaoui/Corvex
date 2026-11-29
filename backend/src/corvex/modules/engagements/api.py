@@ -10,8 +10,19 @@ from corvex.modules.engagements.application.use_cases.lifecycle import Engagemen
 from corvex.modules.engagements.application.use_cases.policy import PolicyService
 from corvex.modules.engagements.domain.models import Engagement, EngagementArchivedError
 from corvex.modules.engagements.domain.policy import EngagementPolicy, ExecutionMode
+from corvex.modules.engagements.domain.scope import (
+    DiscoveryMethod,
+    ResourceRequest,
+    ScopeDecision,
+    ScopeEvaluation,
+    ScopePolicy,
+    ScopeRule,
+    ScopeTargetType,
+    evaluate_scope,
+)
 
 __all__ = [
+    "DiscoveryMethod",
     "Engagement",
     "EngagementArchivedError",
     "EngagementConflictError",
@@ -22,4 +33,11 @@ __all__ = [
     "EngagementUnitOfWorkFactory",
     "ExecutionMode",
     "PolicyService",
+    "ResourceRequest",
+    "ScopeDecision",
+    "ScopeEvaluation",
+    "ScopePolicy",
+    "ScopeRule",
+    "ScopeTargetType",
+    "evaluate_scope",
 ]

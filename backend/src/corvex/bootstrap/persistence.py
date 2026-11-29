@@ -1,19 +1,15 @@
 """Create persistent resources explicitly at application startup, never during import."""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 from corvex.bootstrap.settings import AppSettings
-
-if TYPE_CHECKING:
-    from corvex.modules.engagements.application.use_cases.policy import PolicyService
 from corvex.infrastructure.sqlite.database import SQLiteDatabase
 from corvex.modules.engagements.adapters.outbound.policy_sqlite import POLICY_MIGRATION
 from corvex.modules.engagements.adapters.outbound.sqlite import (
     ENGAGEMENT_MIGRATION,
     SQLiteEngagementUnitOfWork,
 )
-from corvex.modules.engagements.api import EngagementService, EngagementUnitOfWork
+from corvex.modules.engagements.api import EngagementService, EngagementUnitOfWork, PolicyService
 from corvex.modules.memory.adapters.outbound.ownership_migration import MEMORY_OWNERSHIP_MIGRATION
 from corvex.modules.memory.adapters.outbound.sqlite import (
     MEMORY_MIGRATION,
@@ -36,9 +32,7 @@ class Persistence:
         return EngagementService(unit_of_work_factory=self.engagement_unit_of_work)
 
     @property
-    def policies(self) -> "PolicyService":
-        from corvex.modules.engagements.application.use_cases.policy import PolicyService
-
+    def policies(self) -> PolicyService:
         return PolicyService(unit_of_work_factory=self.engagement_unit_of_work)
 
     def memory_unit_of_work(self) -> MemoryUnitOfWork:
