@@ -38,7 +38,7 @@ Purpose: make the architecture executable and enforce dependency boundaries.
 Purpose: persist target-specific settings without requiring a configuration file for every target.
 
 - [x] G01 Implement engagement entities and create, select, list, archive, and update use cases. Acceptance: all engagement-owned records have enforced engagement ownership.
-- [ ] G02 Implement structured scope rules for exact hosts, explicit wildcard behavior, URLs, ports, exclusions, and permitted discovery methods. Acceptance: normalization and matching tests cover root domains, nested subdomains, ambiguous inputs, and exclusion precedence.
+- [x] G02 Implement structured scope rules for exact hosts, explicit wildcard behavior, URLs, ports, exclusions, and permitted discovery methods. Acceptance: normalization and matching tests cover root domains, nested subdomains, ambiguous inputs, and exclusion precedence.
 - [ ] G03 Implement hunter entry of scope and restrictions through structured input. Acceptance: settings persist in the database and can be reviewed before work begins.
 - [ ] G04 Implement versioned policy changes and policy retrieval ports. Acceptance: execution checks the current authoritative version; stale permissions cannot authorize new work.
 - [ ] G05 Implement project limits and Ask, Confirm tasks, and Run approved work modes. Acceptance: Ask mode cannot dispatch tools; automated mode remains bounded by explicit permissions.
@@ -184,5 +184,6 @@ Purpose: add concurrency only when it improves measured outcomes.
 | F04 | 2026-11-29: fresh database initializes and migrates idempotently; committed memory survives reopening with a new connection; uncommitted writes roll back; writes outside a unit of work are rejected; a newer schema is refused instead of downgraded | `backend/tests/modules/memory/integration/test_memory_sqlite.py` (working tree) |
 | F05 | 2026-11-29: checker verified by injecting two real violations (domain importing `sqlite3`, cross-module internals) and confirming each failed the suite, then reverting | `backend/tests/architecture/test_dependency_rules.py` (working tree) |
 | G01 | 2026-11-29: engagement domain/lifecycle/SQLite tests cover create/get/list/select/current/update/archive, revision conflicts, archived rules, restart persistence, and memory ownership isolation across engagements | `e27e480`, `backend/tests/modules/engagements/**` |
+| G02 | 2026-11-29: scope domain model normalizes/matches host, wildcard, URL, port, and method rules; ambiguous inputs are non-allow; exclusions take precedence; unit tests pass | `backend/src/corvex/modules/engagements/domain/scope.py`, `backend/tests/modules/engagements/unit/domain/test_scope.py` (working tree) |
 
 For each future completion, add the date, implementation commit when available, and relevant checks here. F06 remains open: correlation IDs, redacted logging, and CI exist and are tested, but tracing an error across a worker action cannot be verified until the Phase 4 worker runtime exists.
