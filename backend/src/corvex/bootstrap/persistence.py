@@ -1,9 +1,14 @@
 """Create persistent resources explicitly at application startup, never during import."""
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from corvex.bootstrap.settings import AppSettings
+
+if TYPE_CHECKING:
+    from corvex.modules.engagements.application.use_cases.policy import PolicyService
 from corvex.infrastructure.sqlite.database import SQLiteDatabase
+from corvex.modules.engagements.adapters.outbound.policy_sqlite import POLICY_MIGRATION
 from corvex.modules.engagements.adapters.outbound.sqlite import (
     ENGAGEMENT_MIGRATION,
     SQLiteEngagementUnitOfWork,
@@ -30,6 +35,12 @@ class Persistence:
     def engagements(self) -> EngagementService:
         return EngagementService(unit_of_work_factory=self.engagement_unit_of_work)
 
+    @property
+    def policies(self) -> "PolicyService":
+        from corvex.modules.engagements.application.use_cases.policy import PolicyService
+
+        return PolicyService(unit_of_work_factory=self.engagement_unit_of_work)
+
     def memory_unit_of_work(self) -> MemoryUnitOfWork:
         """Create a transaction boundary, not an authorization bypass for agent writes."""
         return SQLiteMemoryUnitOfWork(self.database)
@@ -45,6 +56,6 @@ def initialize_persistence(settings: AppSettings) -> Persistence:
     """Initialize/migrate storage and supply a reader for build_application injection."""
     persistence = open_persistence(settings)
     persistence.database.initialize(
-        (MEMORY_MIGRATION, ENGAGEMENT_MIGRATION, MEMORY_OWNERSHIP_MIGRATION)
+        (MEMORY_MIGRATION, ENGAGEMENT_MIGRATION, MEMORY_OWNERSHIP_MIGRATION, POLICY_MIGRATION)
     )
     return persistence

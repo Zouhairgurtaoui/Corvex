@@ -12,6 +12,13 @@ from corvex.bootstrap.error_handling import describe_error
 from corvex.bootstrap.observability import configure_logging
 from corvex.bootstrap.persistence import initialize_persistence, open_persistence
 from corvex.bootstrap.settings import AppSettings, load_settings
+from corvex.modules.engagements.domain.policy import ExecutionMode
+from corvex.modules.engagements.domain.scope import (
+    DiscoveryMethod,
+    ScopePolicy,
+    ScopeRule,
+    ScopeTargetType,
+)
 from corvex.modules.memory.api import GetMemory, MemoryId, MemoryKind, MemoryQuery, SearchMemory
 from corvex.shared.correlation import correlation_scope
 from corvex.shared.errors import ErrorCode, ErrorResponse, ResourceNotFoundError
@@ -60,8 +67,33 @@ def _migrate_database(_arguments: argparse.Namespace, settings: AppSettings) -> 
     return 0
 
 
+def _parse_scope_rule(spec: str) -> ScopeRule:
+    # Format: type:value;port=443,80;method=http_request,crawl
+    raw = spec.strip()
+    head, *opts = raw.split(";") if ";" in raw else [raw]
+    if ":" not in head:
+        raise argparse.ArgumentTypeError("scope rule must be type:value")
+    kind, value = head.split(":", 1)
+    rule_type = ScopeTargetType(kind.strip().lower())
+    ports: list[int] = []
+    methods: list[DiscoveryMethod] = []
+    for opt in opts:
+        if "=" not in opt:
+            raise argparse.ArgumentTypeError("scope option must be key=value")
+        key, opt_value = opt.split("=", 1)
+        key = key.strip().lower()
+        if key == "port":
+            ports = [_positive_integer(p) for p in opt_value.split(",") if p.strip()]
+        elif key == "method":
+            methods = [DiscoveryMethod(m.strip()) for m in opt_value.split(",") if m.strip()]
+        else:
+            raise argparse.ArgumentTypeError(f"unknown scope option: {key}")
+    return ScopeRule(rule_type=rule_type, value=value, ports=tuple(ports), methods=tuple(methods))
+
+
 def _manage_engagements(arguments: argparse.Namespace, settings: AppSettings) -> int:
-    service = open_persistence(settings).engagements
+    persistence = open_persistence(settings)
+    service = persistence.engagements
     command = arguments.engagement_command
     if command == "list":
         entries = service.list(
@@ -74,6 +106,22 @@ def _manage_engagements(arguments: argparse.Namespace, settings: AppSettings) ->
     if command == "current":
         selected = service.current()
         _print_json(None if selected is None else asdict(selected))
+        return 0
+    if command == "policy-show":
+        policy = persistence.policies.get_current(EngagementId(arguments.id))
+        _print_json(None if policy is None else asdict(policy))
+        return 0
+    if command == "policy-set":
+        allow = tuple(_parse_scope_rule(s) for s in arguments.allow)
+        deny = tuple(_parse_scope_rule(s) for s in arguments.deny)
+        scope = ScopePolicy(allow_rules=allow, deny_rules=deny)
+        policy = persistence.policies.set_policy(
+            EngagementId(arguments.id),
+            scope=scope,
+            execution_mode=ExecutionMode(arguments.mode),
+            note=arguments.note,
+        )
+        _print_json(asdict(policy))
         return 0
     if command == "create":
         result = service.create(
@@ -184,6 +232,29 @@ def build_parser() -> argparse.ArgumentParser:
     archive.add_argument("id", type=_nonempty)
     archive.add_argument("--revision", required=True, type=_positive_integer)
     archive.set_defaults(handler=_manage_engagements)
+
+    policy_show = engagement_commands.add_parser(
+        "policy-show", help="Show the current authoritative scope/policy for an engagement"
+    )
+    policy_show.add_argument("id", type=_nonempty)
+    policy_show.set_defaults(handler=_manage_engagements)
+
+    policy_set = engagement_commands.add_parser(
+        "policy-set", help="Set a new versioned scope/policy for an engagement"
+    )
+    policy_set.add_argument("id", type=_nonempty)
+    policy_set.add_argument(
+        "--allow",
+        action="append",
+        required=True,
+        help="Rule: type:value;port=443;method=http_request",
+    )
+    policy_set.add_argument("--deny", action="append", default=[], help="Exclusion rule")
+    policy_set.add_argument(
+        "--mode", choices=[m.value for m in ExecutionMode], default=ExecutionMode.ASK.value
+    )
+    policy_set.add_argument("--note", default="")
+    policy_set.set_defaults(handler=_manage_engagements)
 
     memory = commands.add_parser(
         "memory", help="Read local engagement memory; no writes or tool runs"

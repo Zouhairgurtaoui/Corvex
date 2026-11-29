@@ -39,7 +39,7 @@ Purpose: persist target-specific settings without requiring a configuration file
 
 - [x] G01 Implement engagement entities and create, select, list, archive, and update use cases. Acceptance: all engagement-owned records have enforced engagement ownership.
 - [x] G02 Implement structured scope rules for exact hosts, explicit wildcard behavior, URLs, ports, exclusions, and permitted discovery methods. Acceptance: normalization and matching tests cover root domains, nested subdomains, ambiguous inputs, and exclusion precedence.
-- [ ] G03 Implement hunter entry of scope and restrictions through structured input. Acceptance: settings persist in the database and can be reviewed before work begins.
+- [x] G03 Implement hunter entry of scope and restrictions through structured input. Acceptance: settings persist in the database and can be reviewed before work begins.
 - [ ] G04 Implement versioned policy changes and policy retrieval ports. Acceptance: execution checks the current authoritative version; stale permissions cannot authorize new work.
 - [ ] G05 Implement project limits and Ask, Confirm tasks, and Run approved work modes. Acceptance: Ask mode cannot dispatch tools; automated mode remains bounded by explicit permissions.
 - [ ] G06 Implement engagement isolation and switching tests. Acceptance: assets, tasks, evidence, retrieved memory, and credential references from one engagement do not appear in another.

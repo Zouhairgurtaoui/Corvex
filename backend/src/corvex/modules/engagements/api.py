@@ -7,14 +7,19 @@ from corvex.modules.engagements.application.ports.store import (
     EngagementUnitOfWorkFactory,
 )
 from corvex.modules.engagements.application.use_cases.lifecycle import EngagementService
+from corvex.modules.engagements.application.use_cases.policy import PolicyService
 from corvex.modules.engagements.domain.models import Engagement, EngagementArchivedError
+from corvex.modules.engagements.domain.policy import EngagementPolicy, ExecutionMode
 
 __all__ = [
     "Engagement",
     "EngagementArchivedError",
     "EngagementConflictError",
+    "EngagementPolicy",
     "EngagementRepository",
     "EngagementService",
     "EngagementUnitOfWork",
     "EngagementUnitOfWorkFactory",
+    "ExecutionMode",
+    "PolicyService",
 ]

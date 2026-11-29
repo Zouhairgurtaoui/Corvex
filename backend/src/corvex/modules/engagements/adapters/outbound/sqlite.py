@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 
 from corvex.infrastructure.sqlite.database import Migration
 from corvex.infrastructure.sqlite.transaction import SQLiteTransaction
+from corvex.modules.engagements.adapters.outbound.policy_sqlite import SQLitePolicyRepository
+from corvex.modules.engagements.application.ports.policy import PolicyRepository
 from corvex.modules.engagements.application.ports.store import (
     EngagementConflictError,
     EngagementRepository,
@@ -123,3 +125,7 @@ class SQLiteEngagementUnitOfWork(SQLiteTransaction):
     @property
     def repository(self) -> EngagementRepository:
         return SQLiteEngagementRepository(self.connection)
+
+    @property
+    def policies(self) -> PolicyRepository:
+        return SQLitePolicyRepository(self.connection)

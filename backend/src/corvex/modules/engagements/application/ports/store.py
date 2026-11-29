@@ -3,6 +3,7 @@
 from types import TracebackType
 from typing import Protocol, Self
 
+from corvex.modules.engagements.application.ports.policy import PolicyRepository
 from corvex.modules.engagements.domain.models import Engagement
 from corvex.shared.identifiers import EngagementId
 
@@ -32,6 +33,9 @@ class EngagementRepository(Protocol):
 class EngagementUnitOfWork(Protocol):
     @property
     def repository(self) -> EngagementRepository: ...
+
+    @property
+    def policies(self) -> PolicyRepository: ...
 
     def __enter__(self) -> Self: ...
 

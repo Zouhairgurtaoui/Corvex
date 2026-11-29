@@ -119,6 +119,10 @@ class FakeEngagementUnitOfWork:
     def repository(self) -> FakeEngagementRepository:
         return FakeEngagementRepository(self._store)
 
+    @property
+    def policies(self):  # type: ignore[no-untyped-def]
+        raise NotImplementedError("Policies not needed in this wiring test")
+
     def commit(self) -> None:
         return None
 

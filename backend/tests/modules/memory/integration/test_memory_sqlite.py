@@ -203,7 +203,7 @@ def test_newer_schema_is_rejected_instead_of_downgraded(tmp_path: Path) -> None:
     connection = persistence.database.connect()
     try:
         connection.execute(
-            "INSERT INTO schema_migrations (version, name, checksum) VALUES (4, 'future', 'x')"
+            "INSERT INTO schema_migrations (version, name, checksum) VALUES (99, 'future', 'x')"
         )
     finally:
         connection.close()

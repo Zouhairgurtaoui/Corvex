@@ -75,10 +75,11 @@ class ScopeEvaluation:
 
 def evaluate_scope(policy: ScopePolicy, request: ResourceRequest) -> ScopeEvaluation:
     normalized = _normalize_request(request)
-    if normalized.decision is not ScopeDecision.ALLOW:
-        return normalized.evaluation  # type: ignore[return-value]
-
-    req = normalized.request  # type: ignore[assignment]
+    if normalized.decision is not ScopeDecision.ALLOW or normalized.evaluation is not None:
+        assert normalized.evaluation is not None
+        return normalized.evaluation
+    assert normalized.request is not None
+    req = normalized.request
     deny = _first_match(policy.deny_rules, req)
     if deny is not None:
         return ScopeEvaluation(ScopeDecision.DENY, "Matched exclusion rule", matched_deny=deny)
@@ -240,4 +241,4 @@ def _matches(rule: ScopeRule, request: ResourceRequest) -> bool:
             return ip_address(request.host) == ip_address(rule.value)
         except ValueError:
             return False
-    return False
+    raise ValueError(f"Unsupported rule type: {rule.rule_type}")
