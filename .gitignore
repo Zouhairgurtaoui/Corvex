@@ -1,0 +1,40 @@
+/PLAN.md
+/.env
+
+# Python environments, caches, and build artifacts
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.egg-info/
+dist/
+build/
+
+# Local credentials and runtime data
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+.corvex/
+
+# Desktop dependencies and generated output
+node_modules/
+.next/
+out/
+
+# Editor and operating-system state
+.idea/
+.DS_Store
+Thumbs.db
+*.log
