@@ -5,8 +5,18 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from corvex.modules.engagements.application.ports.store import EngagementUnitOfWorkFactory
-from corvex.modules.engagements.domain.policy import EngagementPolicy, ExecutionMode
-from corvex.modules.engagements.domain.scope import ScopePolicy
+from corvex.modules.engagements.domain.policy import (
+    EngagementPolicy,
+    ExecutionMode,
+    PolicyStaleError,
+)
+from corvex.modules.engagements.domain.scope import (
+    ResourceRequest,
+    ScopeDecision,
+    ScopeEvaluation,
+    ScopePolicy,
+    evaluate_scope,
+)
 from corvex.shared.errors import EngagementNotFoundError
 from corvex.shared.identifiers import EngagementId
 
@@ -58,3 +68,25 @@ class PolicyService:
             tx.policies.save(policy)
             tx.commit()
             return policy
+
+    def authorize_request(
+        self,
+        engagement_id: EngagementId,
+        *,
+        policy_revision: int,
+        request: ResourceRequest,
+    ) -> ScopeEvaluation:
+        """Authorize against an explicit policy revision; stale revisions never authorize."""
+        with self.unit_of_work_factory(read_only=True) as tx:
+            engagement = tx.repository.get(engagement_id)
+            if engagement is None:
+                raise EngagementNotFoundError("Engagement not found")
+            engagement.require_active()
+            current = tx.policies.get_current(engagement_id)
+            if current is None:
+                return ScopeEvaluation(ScopeDecision.DENY, "No policy configured")
+            if policy_revision != current.revision:
+                raise PolicyStaleError(
+                    f"Stale policy revision {policy_revision}; current is {current.revision}"
+                )
+            return evaluate_scope(current.scope, request)
