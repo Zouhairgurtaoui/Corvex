@@ -78,8 +78,10 @@ class PolicyService:
     ) -> ScopeEvaluation:
         """Authorize against an explicit policy revision; stale revisions never authorize."""
         with self.unit_of_work_factory(read_only=True) as tx:
-            if tx.repository.get(engagement_id) is None:
+            engagement = tx.repository.get(engagement_id)
+            if engagement is None:
                 raise EngagementNotFoundError("Engagement not found")
+            engagement.require_active()
             current = tx.policies.get_current(engagement_id)
             if current is None:
                 return ScopeEvaluation(ScopeDecision.DENY, "No policy configured")

@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import pytest
 
 from corvex.modules.engagements.application.use_cases.policy import PolicyService
-from corvex.modules.engagements.domain.models import Engagement
+from corvex.modules.engagements.domain.models import Engagement, EngagementArchivedError
 from corvex.modules.engagements.domain.policy import ExecutionMode, PolicyStaleError
 from corvex.modules.engagements.domain.scope import (
     ResourceRequest,
@@ -92,3 +92,19 @@ def test_current_revision_authorizes_by_scope():
         request=ResourceRequest(host="example.com"),
     )
     assert result.decision is ScopeDecision.ALLOW
+
+
+def test_archived_engagement_cannot_authorize():
+    now = datetime(2026, 11, 29, tzinfo=UTC)
+    eng = Engagement(EngagementId("e1"), "n", "t", "", now, now).archive(at=now)
+    policies = FakePolicyRepo()
+    svc = PolicyService(
+        unit_of_work_factory=lambda read_only=False: FakeTx(FakeRepo(eng), policies),
+        clock=lambda: now,
+    )
+    with pytest.raises(EngagementArchivedError):
+        svc.authorize_request(
+            EngagementId("e1"),
+            policy_revision=1,
+            request=ResourceRequest(host="example.com"),
+        )
