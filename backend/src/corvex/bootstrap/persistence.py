@@ -4,6 +4,12 @@ from dataclasses import dataclass
 
 from corvex.bootstrap.settings import AppSettings
 from corvex.infrastructure.sqlite.database import SQLiteDatabase
+from corvex.modules.engagements.adapters.outbound.sqlite import (
+    ENGAGEMENT_MIGRATION,
+    SQLiteEngagementUnitOfWork,
+)
+from corvex.modules.engagements.api import EngagementService, EngagementUnitOfWork
+from corvex.modules.memory.adapters.outbound.ownership_migration import MEMORY_OWNERSHIP_MIGRATION
 from corvex.modules.memory.adapters.outbound.sqlite import (
     MEMORY_MIGRATION,
     SQLiteMemoryReader,
@@ -16,6 +22,13 @@ from corvex.modules.memory.api import MemoryReader, MemoryUnitOfWork
 class Persistence:
     database: SQLiteDatabase
     memory_reader: MemoryReader
+
+    def engagement_unit_of_work(self, *, read_only: bool = False) -> EngagementUnitOfWork:
+        return SQLiteEngagementUnitOfWork(self.database, read_only=read_only)
+
+    @property
+    def engagements(self) -> EngagementService:
+        return EngagementService(unit_of_work_factory=self.engagement_unit_of_work)
 
     def memory_unit_of_work(self) -> MemoryUnitOfWork:
         """Create a transaction boundary, not an authorization bypass for agent writes."""
@@ -31,5 +44,7 @@ def open_persistence(settings: AppSettings) -> Persistence:
 def initialize_persistence(settings: AppSettings) -> Persistence:
     """Initialize/migrate storage and supply a reader for build_application injection."""
     persistence = open_persistence(settings)
-    persistence.database.initialize((MEMORY_MIGRATION,))
+    persistence.database.initialize(
+        (MEMORY_MIGRATION, ENGAGEMENT_MIGRATION, MEMORY_OWNERSHIP_MIGRATION)
+    )
     return persistence

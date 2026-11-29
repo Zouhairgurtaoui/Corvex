@@ -9,6 +9,8 @@ class ErrorCode(StrEnum):
     MIGRATION = "migration_error"
     DATABASE = "database_error"
     MEMORY_CONFLICT = "memory_conflict"
+    ENGAGEMENT_CONFLICT = "engagement_conflict"
+    ENGAGEMENT_ARCHIVED = "engagement_archived"
     NOT_FOUND = "not_found"
     INVALID_DATA = "invalid_data"
     IO = "io_error"

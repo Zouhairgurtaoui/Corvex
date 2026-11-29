@@ -10,7 +10,21 @@ from corvex.shared.correlation import get_correlation_id
 from corvex.shared.errors import ErrorResponse
 
 _EVENTS = frozenset({"command.started", "command.completed", "command.failed", "command.cancelled"})
-_COMMANDS = frozenset({"config show", "db migrate", "memory get", "memory search"})
+_COMMANDS = frozenset(
+    {
+        "config show",
+        "db migrate",
+        "memory get",
+        "memory search",
+        "engagement create",
+        "engagement list",
+        "engagement show",
+        "engagement select",
+        "engagement current",
+        "engagement update",
+        "engagement archive",
+    }
+)
 _HANDLER_NAME = "corvex-json-stderr"
 
 

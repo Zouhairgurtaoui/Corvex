@@ -4,6 +4,7 @@ import sqlite3
 
 from corvex.bootstrap.settings import ConfigurationError
 from corvex.infrastructure.sqlite.database import MigrationError
+from corvex.modules.engagements.api import EngagementArchivedError, EngagementConflictError
 from corvex.modules.memory.api import MemoryConflictError
 from corvex.shared.errors import ErrorCode, ErrorResponse, ResourceNotFoundError
 
@@ -19,9 +20,15 @@ def describe_error(error: Exception, *, correlation_id: str) -> ErrorResponse:
     elif isinstance(error, MemoryConflictError):
         code = ErrorCode.MEMORY_CONFLICT
         message = "Memory revision conflicts with stored history. Reload before updating."
+    elif isinstance(error, EngagementConflictError):
+        code = ErrorCode.ENGAGEMENT_CONFLICT
+        message = "Engagement changed. Reload it and use its latest revision."
+    elif isinstance(error, EngagementArchivedError):
+        code = ErrorCode.ENGAGEMENT_ARCHIVED
+        message = "Archived engagements cannot be selected or updated."
     elif isinstance(error, ResourceNotFoundError):
         code = ErrorCode.NOT_FOUND
-        message = "The requested resource was not found in the selected engagement."
+        message = "The requested resource was not found."
     elif isinstance(error, sqlite3.Error):
         code = ErrorCode.DATABASE
         message = "Database operation failed. Review storage permissions and run db migrate if needed."

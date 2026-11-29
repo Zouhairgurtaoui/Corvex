@@ -1,7 +1,20 @@
-"""Public entry point.
+"""Public engagement lifecycle contracts; selection is not execution permission."""
 
-Owns engagements, targets, authoritative scope, program rules, and project settings.
+from corvex.modules.engagements.application.ports.store import (
+    EngagementConflictError,
+    EngagementRepository,
+    EngagementUnitOfWork,
+    EngagementUnitOfWorkFactory,
+)
+from corvex.modules.engagements.application.use_cases.lifecycle import EngagementService
+from corvex.modules.engagements.domain.models import Engagement, EngagementArchivedError
 
-Application contracts will be added with the corresponding implementation tasks.
-Consumers must not import module internals.
-"""
+__all__ = [
+    "Engagement",
+    "EngagementArchivedError",
+    "EngagementConflictError",
+    "EngagementRepository",
+    "EngagementService",
+    "EngagementUnitOfWork",
+    "EngagementUnitOfWorkFactory",
+]

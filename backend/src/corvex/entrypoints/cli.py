@@ -61,8 +61,47 @@ def _migrate_database(_arguments: argparse.Namespace, settings: AppSettings) -> 
     return 0
 
 
+def _manage_engagements(arguments: argparse.Namespace, settings: AppSettings) -> int:
+    service = open_persistence(settings).engagements
+    command = arguments.engagement_command
+    if command == "list":
+        entries = service.list(
+            include_archived=arguments.include_archived,
+            limit=arguments.limit,
+            offset=arguments.offset,
+        )
+        _print_json([asdict(entry) for entry in entries])
+        return 0
+    if command == "current":
+        selected = service.current()
+        _print_json(None if selected is None else asdict(selected))
+        return 0
+    if command == "create":
+        result = service.create(
+            name=arguments.name, target=arguments.target, description=arguments.description
+        )
+    elif command == "show":
+        result = service.get(EngagementId(arguments.id))
+    elif command == "select":
+        result = service.select(EngagementId(arguments.id))
+    elif command == "update":
+        result = service.update(
+            EngagementId(arguments.id),
+            expected_revision=arguments.revision,
+            name=arguments.name,
+            description=arguments.description,
+        )
+    elif command == "archive":
+        result = service.archive(EngagementId(arguments.id), expected_revision=arguments.revision)
+    else:
+        raise ValueError("Unsupported engagement command")
+    _print_json(asdict(result))
+    return 0
+
+
 def _get_memory(arguments: argparse.Namespace, settings: AppSettings) -> int:
     persistence = open_persistence(settings)
+    persistence.engagements.get(EngagementId(arguments.engagement))
     result = GetMemory(reader=persistence.memory_reader).execute(
         engagement_id=EngagementId(arguments.engagement),
         memory_id=MemoryId(arguments.id),
@@ -75,6 +114,7 @@ def _get_memory(arguments: argparse.Namespace, settings: AppSettings) -> int:
 
 def _search_memory(arguments: argparse.Namespace, settings: AppSettings) -> int:
     persistence = open_persistence(settings)
+    persistence.engagements.get(EngagementId(arguments.engagement))
     query = MemoryQuery(
         engagement_id=EngagementId(arguments.engagement),
         text=arguments.query,
@@ -107,6 +147,43 @@ def build_parser() -> argparse.ArgumentParser:
         "migrate", help="Create the database or apply pending migrations"
     ).set_defaults(handler=_migrate_database)
 
+    engagements = commands.add_parser("engagement", help="Manage target investigation workspaces")
+    engagement_commands = engagements.add_subparsers(dest="engagement_command", required=True)
+    create = engagement_commands.add_parser("create", help="Create a separate target engagement")
+    create.add_argument("--name", required=True, type=_nonempty)
+    create.add_argument("--target", required=True, type=_nonempty)
+    create.add_argument("--description", default="")
+    create.set_defaults(handler=_manage_engagements)
+
+    listing = engagement_commands.add_parser("list", help="List active or all engagements")
+    listing.add_argument("--include-archived", action="store_true")
+    listing.add_argument("--limit", type=_positive_integer, default=50)
+    listing.add_argument("--offset", type=int, default=0)
+    listing.set_defaults(handler=_manage_engagements)
+
+    show = engagement_commands.add_parser("show", help="Show an engagement, including archived ones")
+    show.add_argument("id", type=_nonempty)
+    show.set_defaults(handler=_manage_engagements)
+
+    select = engagement_commands.add_parser("select", help="Select an active workspace preference")
+    select.add_argument("id", type=_nonempty)
+    select.set_defaults(handler=_manage_engagements)
+
+    current = engagement_commands.add_parser("current", help="Show the selected engagement or null")
+    current.set_defaults(handler=_manage_engagements)
+
+    update = engagement_commands.add_parser("update", help="Update a name or description")
+    update.add_argument("id", type=_nonempty)
+    update.add_argument("--revision", required=True, type=_positive_integer)
+    update.add_argument("--name", type=_nonempty)
+    update.add_argument("--description")
+    update.set_defaults(handler=_manage_engagements)
+
+    archive = engagement_commands.add_parser("archive", help="Archive without deleting history")
+    archive.add_argument("id", type=_nonempty)
+    archive.add_argument("--revision", required=True, type=_positive_integer)
+    archive.set_defaults(handler=_manage_engagements)
+
     memory = commands.add_parser("memory", help="Read local engagement memory; no writes or tool runs")
     memory_commands = memory.add_subparsers(dest="memory_command", required=True)
     get = memory_commands.add_parser("get", help="Get the latest revision of a memory record")
@@ -129,7 +206,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     arguments = parser.parse_args(argv)
     command_parts = [arguments.command]
-    for name in ("config_command", "database_command", "memory_command"):
+    for name in ("config_command", "database_command", "engagement_command", "memory_command"):
         value = getattr(arguments, name, None)
         if value is not None:
             command_parts.append(value)
