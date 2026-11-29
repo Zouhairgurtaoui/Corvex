@@ -147,13 +147,17 @@ def _normalize_request(request: ResourceRequest) -> _NormalizedRequestResult:
                 port = _effective_port(scheme, parsed_port)
                 if request.port is not None and request.port != port:
                     return _bad("Conflicting URL ports")
-            elif parsed_port is not None and request.port is not None:
-                if parsed_port != request.port:
-                    return _bad("Conflicting destination ports")
+            elif (
+                parsed_port is not None and request.port is not None and parsed_port != request.port
+            ):
+                return _bad("Conflicting destination ports")
             path = parsed.path or request.path
-            if parsed.path and request.path is not None:
-                if _normalize_path(parsed.path) != _normalize_path(request.path):
-                    return _bad("Conflicting URL paths")
+            if (
+                parsed.path
+                and request.path is not None
+                and _normalize_path(parsed.path) != _normalize_path(request.path)
+            ):
+                return _bad("Conflicting URL paths")
             if full_url and path is None:
                 path = "/"
         port = _effective_port(scheme, port)

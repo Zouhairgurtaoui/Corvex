@@ -14,6 +14,10 @@ class ExecutionMode(StrEnum):
     RUN_APPROVED_WORK = "run_approved_work"
 
 
+class PolicyStaleError(ValueError):
+    """A policy revision is no longer authoritative for new work."""
+
+
 @dataclass(frozen=True, slots=True)
 class EngagementPolicy:
     engagement_id: EngagementId

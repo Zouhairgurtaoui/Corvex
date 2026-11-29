@@ -9,7 +9,11 @@ from corvex.modules.engagements.application.ports.store import (
 from corvex.modules.engagements.application.use_cases.lifecycle import EngagementService
 from corvex.modules.engagements.application.use_cases.policy import PolicyService
 from corvex.modules.engagements.domain.models import Engagement, EngagementArchivedError
-from corvex.modules.engagements.domain.policy import EngagementPolicy, ExecutionMode
+from corvex.modules.engagements.domain.policy import (
+    EngagementPolicy,
+    ExecutionMode,
+    PolicyStaleError,
+)
 from corvex.modules.engagements.domain.scope import (
     DiscoveryMethod,
     ResourceRequest,
@@ -33,6 +37,7 @@ __all__ = [
     "EngagementUnitOfWorkFactory",
     "ExecutionMode",
     "PolicyService",
+    "PolicyStaleError",
     "ResourceRequest",
     "ScopeDecision",
     "ScopeEvaluation",
